@@ -1,5 +1,7 @@
 # Tetris firmware (AArch64 ASM) for QEMU mach-virt
 
+Русская версия: [README.ru.md](README.ru.md)
+
 Bare-metal Tetris written in AArch64 assembly. It runs on QEMU `virt` machine and uses the PL011 UART for input and output.
 
 ## Build
