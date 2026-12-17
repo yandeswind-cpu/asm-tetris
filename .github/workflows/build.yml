@@ -37,7 +37,7 @@ jobs:
           grep -q "TETRIS" qemu.out
           echo "QEMU smoke test passed"
 
-      - name: Publish release v0.1
+      - name: Publish release v0.2
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.2
@@ -46,5 +46,5 @@ jobs:
             build/tetris.elf
             build/tetris.bin
             README.md
-          env:
-           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
