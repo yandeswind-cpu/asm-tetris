@@ -29,7 +29,8 @@ jobs:
           set +e
           timeout 10 qemu-system-aarch64 \
             -machine virt -cpu cortex-a57 -m 64 \
-            -kernel build/tetris.elf -nographic > qemu.out 2>&1
+            -kernel build/tetris.elf -nographic \
+            -semihosting-config enable=on,target=native > qemu.out 2>&1
           rc=$?
           echo "qemu exit code: $rc"
           cat qemu.out | head -20
@@ -39,11 +40,11 @@ jobs:
       - name: Publish release v0.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1
-          name: v0.1
+          tag_name: v0.2
+          name: v0.2
           files: |
             build/tetris.elf
             build/tetris.bin
             README.md
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          env:
+           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

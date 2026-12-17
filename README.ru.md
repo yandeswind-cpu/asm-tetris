@@ -22,7 +22,8 @@ make CROSS=aarch64-linux-gnu-
 
 ```sh
 qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 128 \
-  -kernel build/tetris.elf -nographic
+  -kernel build/tetris.elf -nographic \
+  -semihosting-config enable=on,target=native
 ```
 
 ## Управление
@@ -39,4 +40,7 @@ qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 128 \
 
 - Прошивка работает без операционной системы.
 - Игра рисуется в последовательном терминале.
+- Очки начисляются за собранные линии, мягкие и жёсткие сбросы.
+- Лучший результат хранится в файле `highscore.dat` в каталоге, откуда запущен QEMU. Он сохраняется после перезапуска игры и новой загрузки прошивки.
+- На реальном железе доступ к файлу через semihosting нужно заменить драйвером flash или NVRAM.
 - English version: [README.md](README.md).
