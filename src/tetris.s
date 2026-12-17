@@ -1,3 +1,8 @@
 .include "src/tetris_part_aa.s"
 .include "src/tetris_part_ab.s"
 .include "src/tetris_part_ac.s"
+.include "src/tetris_part_ad.s"
+.include "src/tetris_part_ae.s"
+.include "src/tetris_part_af.s"
+.include "src/tetris_part_ag.s"
+.include "src/tetris_part_ah.s"
