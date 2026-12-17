@@ -5,6 +5,7 @@
     .equ BOARD_W,    10
     .equ BOARD_H,    20
     .equ BOARD_SZ,   (BOARD_W*BOARD_H)
+    .equ HS_NAME_LEN, 13
 
     .section .text
     .global _start
@@ -20,6 +21,7 @@ _start:
     b 1b
 2:
     bl uart_init
+    bl hs_load
     bl game_init
     bl render
     b main_loop
@@ -113,6 +115,8 @@ game_over:.space 1
 paused:   .space 1
     .align 2
 score:    .space 4
+    .align 2
+highscore:.space 4
     .align 2
 lines:    .space 4
 level:    .space 1
@@ -532,7 +536,7 @@ print_uint:
     bl uart_putc
     b pu_done
 pu_loop:
-    cbz x0, pu_print
+    cbnz x0, pu_print
     udiv x3, x0, x1
     msub x4, x3, x1, x0
     add w4, w4, #'0'
@@ -545,343 +549,12 @@ pu_print:
     bl uart_puts
 pu_done:
     add sp, sp, #32
-    ldp x29, x30, [sp], #32
+    ldp x29, x30, [sp], #30
     ret
 
-render:
-    stp x29, x30, [sp, #-32]!
-    mov x29, sp
-    stp x19, x20, [sp, #16]
-    ldr x0, =str_clear
-    bl uart_puts
-    ldr x0, =str_header
-    bl uart_puts
-    ldr x0, =str_score
-    bl uart_puts
-    ldr x9, =score
-    ldr w0, [x9]
-    bl print_uint
-    ldr x0, =str_lines
-    bl uart_puts
-    ldr x9, =lines
-    ldr w0, [x9]
-    bl print_uint
-    ldr x0, =str_level
-    bl uart_puts
-    ldr x9, =level
-    ldrb w0, [x9]
-    bl print_uint
-    ldr x0, =str_nl
-    bl uart_puts
-    ldr x9, =game_over
-    ldrb w0, [x9]
-    cbz w0, r_paused
-    ldr x0, =str_go
-    bl uart_puts
-r_paused:
-    ldr x9, =paused
-    ldrb w0, [x9]
-    cbz w0, r_board
-    ldr x0, =str_paused
-    bl uart_puts
-r_board:
-    ldr x0, =str_top
-    bl uart_puts
-    mov x19, #0
-r_yloop:
-    cmp x19, #BOARD_H
-    b.ge r_bottom
-    mov w0, #'|'
-    bl uart_putc
-    mov x20, #0
-r_xloop:
-    cmp x20, #BOARD_W
-    b.ge r_rowend
-    ldr x9, =cur_type
-    ldrb w2, [x9]
-    sxtb x2, w2
-    ldr x9, =cur_rot
-    ldrb w3, [x9]
-    sxtb x3, w3
-    ldr x9, =cur_x
-    ldrb w4, [x9]
-    sxtb x4, w4
-    ldr x9, =cur_y
-    ldrb w5, [x9]
-    sxtb x5, w5
-    lsl x6, x2, #2
-    add x6, x6, x3
-    lsl x6, x6, #3
-    ldr x7, =pieces
-    add x6, x7, x6
-    mov x8, #0
-    mov x11, #0
-r_piececheck:
-    cmp x8, #4
-    b.ge r_piecechecked
-    lsl x0, x8, #1
-    add x0, x6, x0
-    ldrb w9, [x0]
-    ldrb w10, [x0, #1]
-    add x9, x4, x9
-    add x10, x5, x10
-    cmp x9, x20
-    b.ne r_pcnext
-    cmp x10, x19
-    b.ne r_pcnext
-    mov x11, #1
-    b r_piecechecked
-r_pcnext:
-    add x8, x8, #1
-    b r_piececheck
-r_piecechecked:
-    cmp x11, #1
-    b.ne r_notcovered
-    ldr x9, =cur_type
-    ldrb w0, [x9]
-    add w0, w0, #'A'
-    bl uart_putc
-    b r_xnext
-r_notcovered:
-    mov x0, #BOARD_W
-    mul x0, x19, x0
-    add x0, x0, x20
-    ldr x1, =board
-    add x0, x1, x0
-    ldrb w0, [x0]
-    cbz w0, r_empty
-    mov w0, #'#'
-    bl uart_putc
-    b r_xnext
-r_empty:
-    mov w0, #' '
-    bl uart_putc
-r_xnext:
-    add x20, x20, #1
-    b r_xloop
-r_rowend:
-    mov w0, #'|'
-    bl uart_putc
-    ldr x0, =str_nl
-    bl uart_puts
-    add x19, x19, #1
-    b r_yloop
-r_bottom:
-    ldr x0, =str_bottom
-    bl uart_puts
-    ldr x0, =str_help
-    bl uart_puts
-    ldp x19, x20, [sp, #16]
-    ldp x29, x30, [sp], #32
-    ret
+_stack_top:
+    .equ 0x40100000
 
-main_loop:
-ml_loop:
-    ldr x9, =game_over
-    ldrb w0, [x9]
-    cbz w0, ml_notover
-    bl uart_getc_nb
-    cmp x0, #-1
-    b.eq ml_delay
-    cmp w0, #'r'
-    b.eq ml_restart
-    cmp w0, #'R'
-    b.eq ml_restart
-    cmp w0, #'q'
-    b.eq ml_hang
-    b ml_delay
-ml_restart:
-    bl game_init
-    b ml_render
-ml_notover:
-    bl uart_getc_nb
-    cmp x0, #-1
-    b.eq ml_noin
-    cmp w0, #'a'
-    b.eq ml_left
-    cmp w0, #'A'
-    b.eq ml_left
-    cmp w0, #'4'
-    b.eq ml_left
-    cmp w0, #'d'
-    b.eq ml_right
-    cmp w0, #'D'
-    b.eq ml_right
-    cmp w0, #'6'
-    b.eq ml_right
-    cmp w0, #'s'
-    b.eq ml_soft
-    cmp w0, #'S'
-    b.eq ml_soft
-    cmp w0, #'2'
-    b.eq ml_soft
-    cmp w0, #'w'
-    b.eq ml_rot
-    cmp w0, #'W'
-    b.eq ml_rot
-    cmp w0, #'8'
-    b.eq ml_rot
-    cmp w0, #' '
-    b.eq ml_hard
-    cmp w0, #'p'
-    b.eq ml_pause
-    cmp w0, #'P'
-    b.eq ml_pause
-    cmp w0, #'q'
-    b.eq ml_hang
-    b ml_noin
-ml_left:
-    mov x0, #-1
-    mov x1, #0
-    bl try_move
-    b ml_noin
-ml_right:
-    mov x0, #1
-    mov x1, #0
-    bl try_move
-    b ml_noin
-ml_soft:
-    mov x0, #0
-    mov x1, #1
-    bl try_move
-    b ml_noin
-ml_rot:
-    bl try_rotate
-    b ml_noin
-ml_hard:
-ml_hardloop:
-    mov x0, #0
-    mov x1, #1
-    bl try_move
-    cbnz x0, ml_hardloop
-    bl lock_piece
-    bl clear_lines
-    mov x24, x0
-    ldr x9, =lines
-    ldr w0, [x9]
-    add w0, w0, w24
-    str w0, [x9]
-    ldr x9, =level
-    ldrb w1, [x9]
-    add w1, w1, #1
-    mov w2, #100
-    mul w2, w2, w1
-    mul w2, w2, w24
-    ldr x9, =score
-    ldr w0, [x9]
-    add w0, w0, w2
-    str w0, [x9]
-    ldr x9, =lines
-    ldr w0, [x9]
-    mov w1, #10
-    udiv w0, w0, w1
-    ldr x9, =level
-    strb w0, [x9]
-    bl spawn_piece
-    b ml_noin
-ml_pause:
-    ldr x9, =paused
-    ldrb w0, [x9]
-    eor w0, w0, #1
-    strb w0, [x9]
-    b ml_noin
-ml_noin:
-    ldr x9, =paused
-    ldrb w0, [x9]
-    cbnz w0, ml_delay
-    ldr x9, =game_over
-    ldrb w0, [x9]
-    cbnz w0, ml_delay
-    bl gravity_interval
-    mov x25, x0
-    mrs x0, cntpct_el0
-    ldr x9, =last_tick
-    ldr x1, [x9]
-    sub x2, x0, x1
-    cmp x2, x25
-    b.lt ml_delay
-    ldr x9, =last_tick
-    str x0, [x9]
-    mov x0, #0
-    mov x1, #1
-    bl try_move
-    cbnz x0, ml_render
-    bl lock_piece
-    bl clear_lines
-    mov x24, x0
-    ldr x9, =lines
-    ldr w0, [x9]
-    add w0, w0, w24
-    str w0, [x9]
-    ldr x9, =level
-    ldrb w1, [x9]
-    add w1, w1, #1
-    mov w2, #100
-    mul w2, w2, w1
-    mul w2, w2, w24
-    ldr x9, =score
-    ldr w0, [x9]
-    add w0, w0, w2
-    str w0, [x9]
-    ldr x9, =lines
-    ldr w0, [x9]
-    mov w1, #10
-    udiv w0, w0, w1
-    ldr x9, =level
-    strb w0, [x9]
-    bl spawn_piece
-ml_render:
-    bl render
-ml_delay:
-    mov x0, #16
-    bl delay_ms
-    b ml_loop
-ml_hang:
-    ldr x0, =str_bye
-    bl uart_puts
-1:  wfe
-    b 1b
+build/tetris.elf:
+    .equ 0x40000000
 
-    .section .rodata
-pieces:
-    .byte 0,1, 1,1, 2,1, 3,1
-    .byte 2,0, 2,1, 2,2, 2,3
-    .byte 0,2, 1,2, 2,2, 3,2
-    .byte 1,0, 1,1, 1,2, 1,3
-    .byte 1,0, 2,0, 1,1, 2,1
-    .byte 1,0, 2,0, 1,1, 2,1
-    .byte 1,0, 2,0, 1,1, 2,1
-    .byte 1,0, 2,0, 1,1, 2,1
-    .byte 1,0, 0,1, 1,1, 2,1
-    .byte 1,0, 1,1, 2,1, 1,2
-    .byte 0,1, 1,1, 2,1, 1,2
-    .byte 1,0, 0,1, 1,1, 1,2
-    .byte 1,0, 2,0, 0,1, 1,1
-    .byte 1,0, 1,1, 2,1, 2,2
-    .byte 1,1, 2,1, 0,2, 1,2
-    .byte 0,0, 0,1, 1,1, 1,2
-    .byte 0,0, 1,0, 1,1, 2,1
-    .byte 2,0, 1,1, 2,1, 1,2
-    .byte 0,1, 1,1, 1,2, 2,2
-    .byte 1,0, 0,1, 1,1, 0,2
-    .byte 0,0, 0,1, 1,1, 2,1
-    .byte 1,0, 2,0, 1,1, 1,2
-    .byte 0,1, 1,1, 2,1, 2,2
-    .byte 1,0, 1,1, 0,2, 1,2
-    .byte 2,0, 0,1, 1,1, 2,1
-    .byte 1,0, 1,1, 1,2, 2,2
-    .byte 0,1, 1,1, 2,1, 0,2
-    .byte 0,0, 1,0, 1,1, 1,2
-
-str_clear: .asciz "\033[2J\033[H"
-str_header: .asciz "=== TETRIS (AArch64 ASM firmware) ===\n"
-str_score: .asciz "Score: "
-str_lines: .asciz "  Lines: "
-str_level: .asciz "  Level: "
-str_nl: .asciz "\n"
-str_go: .asciz "*** GAME OVER *** (r=restart, q=quit)\n"
-str_paused: .asciz "*** PAUSED ***\n"
-str_top: .asciz "+----------+\n"
-str_bottom: .asciz "+----------+\n"
-str_help: .asciz "a/d move  w rotate  s soft drop  space hard drop  p pause  r restart  q quit\n"
-str_bye: .asciz "Bye.\n"
