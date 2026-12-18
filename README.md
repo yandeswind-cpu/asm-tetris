@@ -43,5 +43,6 @@ qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 128 \
 - The firmware does not use an operating system.
 - The game renders in the serial terminal.
 - Score increases for cleared lines, soft drops, and hard drops.
+- The game shows a preview of the next piece.
 - The best score is stored in `highscore.dat` in the directory where QEMU is started. It survives game restarts and new firmware loads.
 - On real hardware, replace the semihosting file access with a flash or NVRAM driver.
