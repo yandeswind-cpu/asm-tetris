@@ -46,5 +46,5 @@ jobs:
             build/tetris.elf
             build/tetris.bin
             README.md
-          env:
-           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
