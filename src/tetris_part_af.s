@@ -57,6 +57,60 @@ r_bottom:
     bl uart_puts
     ldr x0, =str_help
     bl uart_puts
+    ldr x0, =str_next
+    bl uart_puts
+    ldr x9, =next_type
+    ldrb w22, [x9]
+    sxtb x22, w22
+    mov x0, x22
+    mov x1, #0
+    bl piece_ptr
+    mov x23, x0
+    mov x19, #0
+np_yloop:
+    cmp x19, #4
+    b.ge np_done
+    mov x20, #0
+np_xloop:
+    cmp x20, #4
+    b.ge np_rowend
+    mov x8, #0
+    mov x11, #0
+np_check:
+    cmp x8, #4
+    b.ge np_checked
+    lsl x0, x8, #1
+    add x0, x23, x0
+    ldrb w9, [x0]
+    ldrb w10, [x0, #1]
+    cmp w9, w20
+    b.ne np_cnext
+    cmp w10, w19
+    b.ne np_cnext
+    mov x11, #1
+    b np_checked
+np_cnext:
+    add x8, x8, #1
+    b np_check
+np_checked:
+    cmp x11, #1
+    b.ne np_empty
+    mov w0, w22
+    add w0, w0, #'A'
+    bl uart_putc
+    b np_xnext
+np_empty:
+    mov w0, #' '
+    bl uart_putc
+np_xnext:
+    add x20, x20, #1
+    b np_xloop
+np_rowend:
+    ldr x0, =str_nl
+    bl uart_puts
+    add x19, x19, #1
+    b np_yloop
+np_done:
     ldp x19, x20, [sp, #16]
     ldp x29, x30, [sp], #32
     ret
